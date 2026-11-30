@@ -16,7 +16,12 @@ html { background: var(--bg); }
 body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 
 .container { max-width: 600px; width: 100%; margin: 0 auto; padding: 60px 24px 0; flex: 1 0 auto; display: flex; flex-direction: column; }
-@media (max-width: 480px) { .container { padding: 40px 20px 0; } }
+@media (max-width: 480px) {
+  .container { padding: 40px 20px 0; }
+  .header { margin-bottom: 32px; }
+  .header-actions { position: static; justify-content: flex-end; margin-bottom: 14px; }
+  .header h1 { font-size: 22px; }
+}
 
 .header { margin-bottom: 48px; text-align: center; position: relative; }
 .header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); margin-bottom: 8px; }
@@ -40,6 +45,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .modal-body a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: border-color 0.2s; }
 .modal-body a:hover { border-color: var(--text); }
 .modal-body .path { font-family: 'SF Mono', monospace; font-size: 11px; background: var(--alpha-08); padding: 2px 6px; border-radius: 4px; color: var(--text); user-select: all; word-break: break-all; line-height: 1.7; }
+.modal-body .disclaimer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); line-height: 1.5; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 12px; }
 .modal-btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
 .modal-btn-sec { background: transparent; border: 1px solid var(--border); color: var(--text3); }
@@ -51,7 +57,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .upload-section { margin-bottom: 20px; }
-.builtin-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--alpha-05); font-size: 12px; color: var(--text2); line-height: 1.5; }
+.builtin-bar { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--alpha-05); font-size: 12px; color: var(--text2); line-height: 1.5; }
 .builtin-bar b { color: var(--text); font-weight: 600; }
 .builtin-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex: 0 0 auto; box-shadow: 0 0 6px var(--success); }
 .upload-box { position: relative; border: 1px dashed var(--border); border-radius: 8px; padding: 32px 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; overflow: hidden; background: var(--surface); }
@@ -130,13 +136,15 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .footer .qq-link { color: var(--text3); }
 .footer .qq-link:hover { color: var(--text); }
 .footer .qq-link i {
-  color: #ffffff; background: #12B7F5; border-radius: 50%;
-  width: 18px; height: 18px; font-size: 10px; flex: 0 0 auto;
+  color: var(--text); background: transparent; border-radius: 0;
+  width: auto; height: auto; font-size: 15px; flex: 0 0 auto;
   display: inline-flex; align-items: center; justify-content: center;
-  transition: background 0.2s;
 }
-.footer .qq-link:hover i { background: #0e9fd8; }
 .footer .footer-sep { color: var(--text3); opacity: 0.4; }
+.footer .footer-copyright { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.footer .footer-copyright .copy-line { line-height: 1.7; }
+.footer .footer-copyright a { color: var(--text); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.2s; }
+.footer .footer-copyright a:hover { color: var(--text); border-bottom-color: var(--text); transform: none; }
 </style>
 <script>
 (function(){
@@ -157,15 +165,15 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
   </div>
 
   <div class="upload-section">
-    <div class="builtin-bar">
-      <span class="builtin-dot"></span>
-      <span>A 基准字体已内置：<b>SFUI.ttf</b>（名称 / 样式 / 厂商信息与未替换字形 hinting 原样保留，无需上传）</span>
-    </div>
     <div class="upload-box" id="src-box">
       <div class="title">加载 B 字体（字形来源）</div>
       <div class="hint">选取要替换的字体 B（支持 TTF / OTF / TTC，手机与电脑均可）</div>
       <input type="file" id="src-input" accept=".ttf,.ttc,.otf">
       <div class="file-info" id="src-info"></div>
+    </div>
+    <div class="builtin-bar">
+      <span class="builtin-dot"></span>
+      <span>A 基准字体已内置：<b>SFUI.ttf</b>（名称 / 样式 / 厂商信息与未替换字形 hinting 原样保留，无需上传）</span>
     </div>
   </div>
 
@@ -237,13 +245,15 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
           <span>huamidev</span>
         </a>
         <span class="footer-sep">|</span>
-        <a class="qq-link" href="https://qun.qq.com/universal-share/share?ac=1&authKey=H3RtaJvT5l1uAK1XBEGBeRkC" target="_blank" rel="noopener">
+        <a class="qq-link" href="https://qun.qq.com/universal-share/share?ac=1&amp;authKey=H3RtaJvT5l1uAK1XBEGBeRkC%2FzNvU2FuVWpg3f5IhCE%2F95BIHIo1F32XzMcsL7pg&amp;busi_data=eyJncm91cENvZGUiOiIxMDYxOTQ1NDQ1IiwidG9rZW4iOiJTZTZrV2h6dFY0aDZkOEhHUEdYdTY2eUhlUzV0aVA5VHlFazloaEViNFJ3cndXSjhrcGVRYWk2cjFNbEdHaXczIiwidWluIjoiMjA2NzIzNzk3In0%3D&amp;data=3Dcw8JGW960X3WhU3-yoiryRk2ifF-_SWRyNHCe6WxuWLjPw5aFMFJlSQmQyWp7JVdwdCh6ui8SO3F9pIQWhGA&amp;svctype=4&amp;tempid=h5_group_info" target="_blank" rel="noopener">
           <i class="fa-brands fa-qq"></i>
           <span>陈禹源</span>
         </a>
       </div>
       <div class="footer-copyright">
-        <span>网站 UI 版权归作者 <a href="https://github.com/huami1314/iFont" target="_blank" rel="noopener">一只 huami</a> 所有</span>
+        <div class="copy-line">英数字体工具替换代码版权归<a href="https://t.me/ChenYuyuan0417a" target="_blank" rel="noopener">陈禹源</a>所有</div>
+        <div class="copy-line">网站 UI 版权归<a href="https://github.com/huami1314/iFont" target="_blank" rel="noopener">一只huami</a>所有</div>
+        <div class="copy-line copy-warn">禁止任何形式的倒卖或二次售卖，违者保留追究侵权责任的权利</div>
       </div>
     </div>
   </footer>
@@ -260,6 +270,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
         <li>系统自动把 B 字体中以下 94 个英数 / 标点字符替换进 A，无需手动选择：<br><span class="path">!"#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~</span></li>
         <li>导出文件保持 A 的原格式与原文件名：<b>SFUI.ttf</b>（TTF）。</li>
       </ul>
+      <div class="disclaimer">UI 外壳基于 GPLv3 开源项目 iFont，字形替换引擎基于字体字形替换工坊整合，保留原作者署名。</div>
     </div>
     <div class="modal-footer">
       <button class="modal-btn modal-btn-sec" id="notice-never-btn">不再提示</button>
@@ -1475,12 +1486,16 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
 
   function updateHints() {
     var m = state.AMetrics;
-    if (!m) { sizeHint.textContent = ''; weightHint.textContent = ''; lhHint.textContent = ''; return; }
-    sizeHint.textContent = 'EM=' + Math.max(16, m.upem - state.offsets.size);
-    weightHint.textContent = 'W=' + Math.max(1, m.weight + state.offsets.weight);
-    var asc = m.asc + state.offsets.lineHeight;
-    var desc = m.desc - state.offsets.lineHeight;
-    lhHint.textContent = asc + '/' + desc;
+    if (m) {
+      sizeHint.textContent = 'EM=' + Math.max(16, m.upem - state.offsets.size);
+      weightHint.textContent = 'W=' + Math.max(1, m.weight + state.offsets.weight);
+      var asc = m.asc + state.offsets.lineHeight;
+      var desc = m.desc - state.offsets.lineHeight;
+      lhHint.textContent = asc + '/' + desc;
+    } else {
+      sizeHint.textContent = ''; weightHint.textContent = ''; lhHint.textContent = '';
+    }
+    applyPreviewOffsets();
   }
 
   function syncOffsetInputs() {
@@ -1601,6 +1616,19 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
     if (state.B && state.B.previewUrl) { try { URL.revokeObjectURL(state.B.previewUrl); } catch (e) {} }
   }
 
+  /* 预览框实时反馈：字号 / 粗细 / 行距（仅 CSS 视觉预览；导出仍由 applyOffsets 写入字体） */
+  function applyPreviewOffsets() {
+    var el = document.querySelector('.preview-text-render');
+    if (!el) return;
+    var o = state.offsets;
+    var fs = Math.max(8, Math.min(96, 20 + o.size * 0.1));
+    var fw = Math.max(100, Math.min(900, 400 + o.weight));
+    var lh = Math.max(0.8, Math.min(3, 1.4 + o.lineHeight * 0.002));
+    el.style.fontSize = fs + 'px';
+    el.style.fontWeight = String(fw);
+    el.style.lineHeight = String(lh);
+  }
+
   function renderBPreview() {
     if (!state.B) return;
     var text = previewTextInput.value || DEFAULT_PREVIEW;
@@ -1619,6 +1647,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
       '<div class="preview-item"><div class="preview-name">' + esc(state.B.font.names.family || state.B.fileName) +
       ' ' + esc(state.B.font.names.subfamily || '') + '</div>' +
       '<div class="preview-text-render" style="font-family:\'' + family + '\'">' + esc(text) + '</div></div>';
+    applyPreviewOffsets();
   }
 
   setupDrop(srcBox, srcInput, function (files) {
