@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir -p ios/FontTool/Resources
           cp index.html ios/FontTool/Resources/index.html
+          ls -lh ios/FontTool/Resources/index.html
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -33,20 +34,44 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      - name: Show Xcode and schemes
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project FontTool.xcodeproj
+
       - name: Build unsigned app
         working-directory: ios
         run: |
-          set -euo pipefail
+          set -o pipefail
           xcodebuild \
             -project FontTool.xcodeproj \
             -scheme FontTool \
             -configuration Release \
-            -destination 'generic/platform=iOS' \
+            -sdk iphoneos \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log
+
+      - name: Print build errors on failure
+        if: failure()
+        working-directory: ios
+        run: |
+          echo "===== ERROR LINES ====="
+          grep -n -E "error:|fatal error|BUILD FAILED|The following build commands|ld:|unresolved|cannot find|not found|No profiles|signing" build.log | tail -80 || true
+          echo "===== TAIL 180 ====="
+          tail -180 build.log
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FontTool-build-log
+          path: ios/build.log
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Locate .app
         working-directory: ios
