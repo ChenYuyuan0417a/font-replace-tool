@@ -59,7 +59,7 @@ class ViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKDo
 
     func webView(_ webView: WKWebView,
                  navigationAction: WKNavigationAction,
-                 didBecomeDownload download: WKDownload) {
+                 didBecome download: WKDownload) {
         download.delegate = self
     }
 
