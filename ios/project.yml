@@ -1,0 +1,44 @@
+name: FontTool
+options:
+  bundleIdPrefix: com.chenyuyuan
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: "NO"
+targets:
+  FontTool:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: FontTool
+    info:
+      path: FontTool/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chenyuyuan.fonttool
+        PRODUCT_NAME: FontTool
+        PRODUCT_MODULE_NAME: FontTool
+        INFOPLIST_FILE: FontTool/Info.plist
+schemes:
+  FontTool:
+    build:
+      targets:
+        FontTool: all
+    run:
+      config: Release
+    test:
+      config: Debug
+    profile:
+      config: Release
+    archive:
+      config: Release
