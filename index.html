@@ -16,12 +16,6 @@ html { background: var(--bg); }
 body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 
 .container { max-width: 600px; width: 100%; margin: 0 auto; padding: 60px 24px 0; flex: 1 0 auto; display: flex; flex-direction: column; }
-@media (max-width: 480px) {
-  .container { padding: 40px 20px 0; }
-  .header { margin-bottom: 32px; }
-  .header-actions { position: static; justify-content: flex-end; margin-bottom: 14px; }
-  .header h1 { font-size: 22px; }
-}
 
 .header { margin-bottom: 48px; text-align: center; position: relative; }
 .header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); margin-bottom: 8px; }
@@ -82,7 +76,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .settings-toggle .arrow { font-size: 10px; transition: transform 0.3s; }
 .settings-toggle.open .arrow { transform: rotate(90deg); }
 .settings-panel { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out, margin-bottom 0.3s ease-out; margin-bottom: 0; }
-.settings-panel.open { max-height: 520px; margin-bottom: 24px; }
+.settings-panel.open { max-height: 620px; margin-bottom: 24px; }
 .offset-control { display: flex; align-items: center; gap: 8px; flex: 1; }
 .offset-btn { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .offset-btn:hover { border-color: var(--border-hover); background: var(--alpha-08); }
@@ -146,6 +140,12 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .footer .footer-sep { color: var(--text3); opacity: 0.4; }
 .footer .footer-account { font-size: 12px; color: var(--text3); letter-spacing: .4px; text-align: center; }
 #size-hint,#weight-hint,#lh-hint { display: none; }
+@media (max-width: 600px) {
+  .container { padding: 48px 20px 0; }
+  .header { margin-bottom: 32px; }
+  .header-actions { position: static; top: auto; justify-content: flex-end; margin: 14px 0 18px; }
+  .header h1 { font-size: 22px; }
+}
 </style>
 <script>
 (function(){
@@ -212,6 +212,14 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
           <input type="number" class="offset-value" id="lh-val" value="0">
           <button class="offset-btn" data-target="lineHeight" data-delta="50">+</button>
           <span class="offset-hint" id="lh-hint"></span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span class="setting-label">字体间距</span>
+        <div class="offset-control">
+          <button class="offset-btn" data-target="letterSpacing" data-delta="-1">−</button>
+          <input type="number" class="offset-value" id="ls-val" value="0">
+          <button class="offset-btn" data-target="letterSpacing" data-delta="1">+</button>
         </div>
       </div>
     </div>
@@ -1252,6 +1260,229 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
     return font.dir.u8.slice(rec.offset, rec.offset + rec.length);
   }
 
+  /* ------------------------------------------- 视觉参数后处理（作用于导出字体） */
+
+  /**
+   * 对替换的 94 个英数/标点字形做轮廓外扩（faux bold 模拟加粗），重建 glyf/loca。
+   * 仅处理 U+0021–U+007E 经 cmap 映射到的字形；不改 hmtx 字宽，避免与字距叠加。
+   */
+  function emboldenReplacedGlyphs(f, tables, weightDelta) {
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+    if (!f.hasGlyf || !f.loca || !f.tables.glyf) return;
+    const d = cl(weightDelta * 0.7, 0, 140);
+    if (d <= 0) return;
+
+    const target = new Set();
+    for (let cp = 0x21; cp <= 0x7e; cp++) {
+      const gid = f.cmap.get(cp);
+      if (gid !== undefined && gid !== 0) target.add(gid);
+    }
+    if (!target.size) return;
+
+    const glyfRec = f.tables.glyf;
+    const glyfSrc = f.dir.u8.subarray(glyfRec.offset, glyfRec.offset + glyfRec.length);
+    const numGlyphs = f.numGlyphs;
+    const pieces = new Array(numGlyphs);
+    const newLoca = new Uint32Array(numGlyphs + 1);
+    let cursor = 0;
+
+    const headT = tables.filter((t) => t.tag === 'head')[0];
+    let headBBox = null;
+    if (headT && headT.data.length >= 44) {
+      const hd0 = new DataView(headT.data.buffer, headT.data.byteOffset, headT.data.byteLength);
+      headBBox = [hd0.getInt16(36), hd0.getInt16(38), hd0.getInt16(40), hd0.getInt16(42)];
+    }
+    let bboxChanged = false;
+
+    for (let gid = 0; gid < numGlyphs; gid++) {
+      const start = f.loca[gid];
+      const end = f.loca[gid + 1];
+      let piece;
+      if (target.has(gid) && end > start) {
+        let replaced = null;
+        try {
+          const g = f.contours(gid);
+          if (g && g.contours && g.contours.length) {
+            const expanded = g.contours.map((ct) => expandContourOutward(ct, d));
+            const ser = serializeGlyph(expanded);
+            if (ser && ser.data && ser.data.length) {
+              replaced = ser.data;
+              if (ser.bbox) {
+                if (!headBBox) headBBox = ser.bbox.slice();
+                else {
+                  headBBox[0] = Math.min(headBBox[0], ser.bbox[0]);
+                  headBBox[1] = Math.min(headBBox[1], ser.bbox[1]);
+                  headBBox[2] = Math.max(headBBox[2], ser.bbox[2]);
+                  headBBox[3] = Math.max(headBBox[3], ser.bbox[3]);
+                }
+                bboxChanged = true;
+              }
+            }
+          }
+        } catch (e) { replaced = null; }
+        piece = replaced || glyfSrc.subarray(start, end);
+      } else {
+        piece = (end > start) ? glyfSrc.subarray(start, end) : new Uint8Array(0);
+      }
+      pieces[gid] = piece;
+      newLoca[gid] = cursor;
+      cursor += piece.length;
+    }
+    newLoca[numGlyphs] = cursor;
+
+    const glyfData = new Uint8Array(cursor);
+    let off = 0;
+    for (const p of pieces) { glyfData.set(p, off); off += p.length; }
+
+    const locaW = makeWriter();
+    for (let i = 0; i <= numGlyphs; i++) locaW.u32(newLoca[i]);
+
+    const glyfT = tables.filter((t) => t.tag === 'glyf')[0];
+    const locaT = tables.filter((t) => t.tag === 'loca')[0];
+    if (glyfT) glyfT.data = glyfData;
+    if (locaT) locaT.data = locaW.bytes();
+
+    if (headT) {
+      const hd = new DataView(headT.data.buffer, headT.data.byteOffset, headT.data.byteLength);
+      hd.setInt16(50, 1, false); // indexToLocFormat = long
+      if (bboxChanged && headBBox) {
+        hd.setInt16(36, cl(headBBox[0], -32768, 32767), false);
+        hd.setInt16(38, cl(headBBox[1], -32768, 32767), false);
+        hd.setInt16(40, cl(headBBox[2], -32768, 32767), false);
+        hd.setInt16(42, cl(headBBox[3], -32768, 32767), false);
+      }
+    }
+  }
+
+  // 单个闭合轮廓沿外法线平移 d（y-up；按轮廓绕向自适应，孔洞自动向内收缩）
+  function expandContourOutward(ct, d) {
+    const n = ct.length;
+    if (n < 3) return ct.map((p) => ({ x: p.x, y: p.y, on: p.on }));
+    let area = 0;
+    for (let i = 0; i < n; i++) {
+      const a = ct[i], b = ct[(i + 1) % n];
+      area += a.x * b.y - b.x * a.y;
+    }
+    const sign = area >= 0 ? 1 : -1; // CCW(area>0) 外部为右法线 (ty,-tx)；CW 为左法线
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const prev = ct[(i - 1 + n) % n], cur = ct[i], next = ct[(i + 1) % n];
+      let tx = next.x - prev.x, ty = next.y - prev.y;
+      const len = Math.hypot(tx, ty) || 1;
+      tx /= len; ty /= len;
+      const nx = ty * sign, ny = -tx * sign;
+      out[i] = { x: cur.x + nx * d, y: cur.y + ny * d, on: cur.on };
+    }
+    return out;
+  }
+
+  /**
+   * 把「更多设置」里的视觉参数真正写进输出字体：
+   *  - size        字体大小：按预览比例改 head.unitsPerEm（坐标/字宽不变，渲染器整体缩放）
+   *  - weight      字体粗细：更新 OS/2 usWeightClass 字重标记（轮廓笔画粗细需重绘，不在此几何变形）
+   *  - lineHeight  字体行距：按 upem 比例改写 hhea / OS/2 垂直度量
+   *  - letterSpacing 字体间距：整体增加 hmtx 前进宽度（字符间距）
+   * 居中（text-align）属于排版属性，字体格式无法存储，故不处理。
+   */
+  function applyVisualOffsets(bytes, off) {
+    off = Object.assign({ size: 0, weight: 0, lineHeight: 0, letterSpacing: 0 }, off || {});
+    if (!off.size && !off.weight && !off.lineHeight && !off.letterSpacing) return bytes;
+
+    const f = openFont(bytes);
+    const upem = f.unitsPerEm;
+    const tables = Object.keys(f.tables).map((tag) => ({
+      tag,
+      data: new Uint8Array(f.dir.u8.subarray(f.tables[tag].offset, f.tables[tag].offset + f.tables[tag].length)),
+    }));
+    const find = (tag) => tables.filter((t) => t.tag === tag)[0];
+    const dvOf = (t) => new DataView(t.data.buffer, t.data.byteOffset, t.data.byteLength);
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // 字体大小：预览基准 20px，fs = 20 + size*0.1；scale = fs/20；upem 反向缩放
+    if (off.size) {
+      const head = find('head');
+      if (head) {
+        const dv = dvOf(head);
+        const scale = clamp((20 + off.size * 0.1) / 20, 0.4, 4.8);
+        const newUpem = clamp(Math.round(upem / scale), 256, 8192);
+        dv.setUint16(18, newUpem, false);
+      }
+    }
+
+    // 字体粗细：OS/2 usWeightClass 字重标记 + 对替换的 94 个英数字形做轮廓外扩（模拟加粗）
+    if (off.weight) {
+      const os2 = find('OS/2');
+      if (os2) dvOf(os2).setUint16(4, clamp(400 + off.weight, 100, 900), false);
+      if (off.weight > 0) emboldenReplacedGlyphs(f, tables, off.weight);
+    }
+
+    // 字体行距：预览行高倍数增量 = lineHeight*0.002，换算为 font units
+    if (off.lineHeight) {
+      const lh = Math.round(off.lineHeight * 0.002 * upem);
+      const os2 = find('OS/2');
+      if (os2 && os2.data.length >= 78) {
+        const dv = dvOf(os2);
+        dv.setInt16(68, dv.getInt16(68, false) + lh, false);   // typoAscender
+        dv.setInt16(70, dv.getInt16(70, false) - lh, false);   // typoDescender
+        dv.setInt16(72, dv.getInt16(72, false) + lh, false);   // typoLineGap
+        dv.setUint16(74, Math.max(0, dv.getUint16(74, false) + lh), false); // winAscent
+        dv.setUint16(76, Math.max(0, dv.getUint16(76, false) + lh), false); // winDescent
+      }
+      const hhea = find('hhea');
+      if (hhea && hhea.data.length >= 10) {
+        const dh = dvOf(hhea);
+        dh.setInt16(4, dh.getInt16(4, false) + lh, false);  // ascent
+        dh.setInt16(6, dh.getInt16(6, false) - lh, false); // descent
+        dh.setInt16(8, dh.getInt16(8, false) + lh, false);  // lineGap
+      }
+    }
+
+    // 字体间距：hmtx 每条 advance 增加 delta（预览 1px = upem/20 units）
+    if (off.letterSpacing) {
+      const hmtx = find('hmtx');
+      const hhea = find('hhea');
+      if (hmtx && hhea) {
+        const fsPx = clamp(20 + off.size * 0.1, 8, 96);
+        const delta = Math.round(off.letterSpacing * upem / fsPx);
+        const nMetrics = dvOf(hhea).getUint16(34, false);
+        const numGlyphs = f.numGlyphs;
+        const src = dvOf(hmtx);
+        const out = new Uint8Array(4 * numGlyphs);
+        const odv = new DataView(out.buffer);
+        let maxAdv = 0;
+        for (let gid = 0; gid < numGlyphs; gid++) {
+          let adv, lsb;
+          if (gid < nMetrics) {
+            adv = src.getUint16(gid * 4, false);
+            lsb = src.getInt16(gid * 4 + 2, false);
+          } else {
+            adv = src.getUint16((nMetrics - 1) * 4, false);
+            lsb = src.getInt16(nMetrics * 4 + (gid - nMetrics) * 2, false);
+          }
+          const na = clamp(adv + delta, 0, 0xFFFF);
+          odv.setUint16(gid * 4, na, false);
+          odv.setInt16(gid * 4 + 2, lsb, false);
+          if (na > maxAdv) maxAdv = na;
+        }
+        hmtx.data = out;
+        const dh = dvOf(hhea);
+        dh.setUint16(34, numGlyphs, false); // numberOfHMetrics
+        dh.setUint16(10, maxAdv, false);    // advanceWidthMax
+      }
+    }
+
+    const built = assembleSfnt(f.sfntVersion, tables);
+    const headRec = built.tables.filter((t) => t.tag === 'head')[0];
+    let sum = 0;
+    const out = built.out;
+    for (let i = 0; i < out.length; i += 4) {
+      const b0 = out[i] || 0, b1 = out[i + 1] || 0, b2 = out[i + 2] || 0, b3 = out[i + 3] || 0;
+      sum = (sum + (((b0 << 24) | (b1 << 16) | (b2 << 8) | b3) >>> 0)) % 0x100000000;
+    }
+    built.dv.setUint32(headRec.offset + 8, (0xB1B0AFBA - sum) >>> 0, false);
+    return out;
+  }
+
   /* ------------------------------------------- CFF 轮廓：交给 opentype.js 解析 */
 
   function attachOpentype(font, otFont) {
@@ -1329,6 +1560,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
   return {
     openFont,
     buildReplacement,
+    applyVisualOffsets,
     serializeGlyph,
     buildCmap,
     assembleSfnt,
@@ -1376,7 +1608,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
     AMetrics: null,
     B: null,        // { font, buffer, fileName, ttcIndex }
     resultUrl: null,
-    offsets: { size: 0, weight: 0, lineHeight: 0 },
+    offsets: { size: 0, weight: 0, lineHeight: 0, letterSpacing: 0 },
   };
 
   /* ------------------------------------------------------------ 小工具 */
@@ -1480,7 +1712,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
 
   /* ------------------------------------------------------------ 更多设置：偏移控件 */
 
-  var sizeVal = $('size-val'), weightVal = $('weight-val'), lhVal = $('lh-val');
+  var sizeVal = $('size-val'), weightVal = $('weight-val'), lhVal = $('lh-val'), lsVal = $('ls-val');
   var sizeHint = $('size-hint'), weightHint = $('weight-hint'), lhHint = $('lh-hint');
 
   function updateHints() {
@@ -1501,11 +1733,13 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
     sizeVal.value = state.offsets.size;
     weightVal.value = state.offsets.weight;
     lhVal.value = state.offsets.lineHeight;
+    lsVal.value = state.offsets.letterSpacing;
     updateHints();
   }
   sizeVal.addEventListener('change', function () { state.offsets.size = parseInt(sizeVal.value, 10) || 0; updateHints(); });
   weightVal.addEventListener('change', function () { state.offsets.weight = parseInt(weightVal.value, 10) || 0; updateHints(); });
   lhVal.addEventListener('change', function () { state.offsets.lineHeight = parseInt(lhVal.value, 10) || 0; updateHints(); });
+  lsVal.addEventListener('change', function () { state.offsets.letterSpacing = parseInt(lsVal.value, 10) || 0; updateHints(); });
 
   document.querySelectorAll('.offset-btn').forEach(function (btn) {
     btn.addEventListener('click', function (e) {
@@ -1515,6 +1749,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
       if (target === 'size') state.offsets.size += delta;
       else if (target === 'weight') state.offsets.weight += delta;
       else if (target === 'lineHeight') state.offsets.lineHeight += delta;
+      else if (target === 'letterSpacing') state.offsets.letterSpacing += delta;
       syncOffsetInputs();
     });
   });
@@ -1626,6 +1861,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
     el.style.fontSize = fs + 'px';
     el.style.fontWeight = String(fw);
     el.style.lineHeight = String(lh);
+    el.style.letterSpacing = (o.letterSpacing || 0) + 'px';
   }
 
   function renderBPreview() {
@@ -1670,51 +1906,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
   /* ------------------------------------------------------------ 偏移后处理（作用于输出字体） */
 
   function applyOffsets(bytes, off) {
-    if (!off.size && !off.weight && !off.lineHeight) return bytes;
-    var f = FS.openFont(bytes);
-    var tables = Object.keys(f.tables).map(function (tag) {
-      var rec = f.tables[tag];
-      return { tag: tag, data: new Uint8Array(f.dir.u8.subarray(rec.offset, rec.offset + rec.length)) };
-    });
-    function find(tag) { return tables.filter(function (t) { return t.tag === tag; })[0]; }
-    function dvOf(t) { return new DataView(t.data.buffer, t.data.byteOffset, t.data.byteLength); }
-
-    var os2 = find('OS/2');
-    if (os2) {
-      var dv = dvOf(os2);
-      if (off.weight) dv.setUint16(4, Math.max(1, dv.getUint16(4, false) + off.weight), false);
-      if (off.lineHeight && os2.data.length >= 78) {
-        dv.setInt16(68, dv.getInt16(68, false) + off.lineHeight, false);
-        dv.setInt16(70, dv.getInt16(70, false) - off.lineHeight, false);
-        dv.setInt16(72, dv.getInt16(72, false) + off.lineHeight, false);
-        dv.setUint16(74, Math.max(0, dv.getUint16(74, false) + off.lineHeight), false);
-        dv.setUint16(76, Math.max(0, dv.getUint16(76, false) + off.lineHeight), false);
-      }
-    }
-    var hhea = find('hhea');
-    if (hhea && off.lineHeight && hhea.data.length >= 10) {
-      var dh = dvOf(hhea);
-      dh.setInt16(4, dh.getInt16(4, false) + off.lineHeight, false);
-      dh.setInt16(6, dh.getInt16(6, false) - off.lineHeight, false);
-      dh.setInt16(8, dh.getInt16(8, false) + off.lineHeight, false);
-    }
-    var head = find('head');
-    if (head && off.size && head.data.length >= 20) {
-      var dh2 = dvOf(head);
-      var curUpem = dh2.getUint16(18, false);
-      dh2.setUint16(18, Math.max(16, curUpem - off.size), false);
-      dh2.setUint32(8, 0, false);
-    }
-
-    var built = FS.assembleSfnt(f.sfntVersion, tables);
-    var headRec = built.tables.filter(function (t) { return t.tag === 'head'; })[0];
-    var sum = 0, out = built.out;
-    for (var i = 0; i < out.length; i += 4) {
-      var b0 = out[i] || 0, b1 = out[i + 1] || 0, b2 = out[i + 2] || 0, b3 = out[i + 3] || 0;
-      sum = (sum + (((b0 << 24) | (b1 << 16) | (b2 << 8) | b3) >>> 0)) % 0x100000000;
-    }
-    built.dv.setUint32(headRec.offset + 8, (0xB1B0AFBA - sum) >>> 0, false);
-    return out;
+    return FS.applyVisualOffsets(bytes, off);
   }
 
   /* ------------------------------------------------------------ 生成与下载 */
@@ -1773,10 +1965,11 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
 
       var outBytes = res.bytes;
       var off = state.offsets;
-      if (off.size || off.weight || off.lineHeight) {
-        addLog('info', '应用字体参数偏移：粗细 ' + (off.weight >= 0 ? '+' : '') + off.weight +
-          '，大小 ' + (off.size >= 0 ? '+' : '') + off.size +
-          '，行距 ' + (off.lineHeight >= 0 ? '+' : '') + off.lineHeight);
+      if (off.size || off.weight || off.lineHeight || off.letterSpacing) {
+        addLog('info', '应用字体参数：大小 ' + (off.size >= 0 ? '+' : '') + off.size +
+          '，粗细 ' + (off.weight >= 0 ? '+' : '') + off.weight +
+          '，行距 ' + (off.lineHeight >= 0 ? '+' : '') + off.lineHeight +
+          '，间距 ' + (off.letterSpacing >= 0 ? '+' : '') + off.letterSpacing);
         outBytes = applyOffsets(outBytes, off);
       }
 
