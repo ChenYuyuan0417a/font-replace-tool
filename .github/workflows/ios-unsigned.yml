@@ -39,6 +39,8 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -list -project FontTool.xcodeproj
+          echo "===== pbxproj plist settings ====="
+          grep -n "GENERATE_INFOPLIST_FILE\|INFOPLIST_FILE" FontTool.xcodeproj/project.pbxproj || true
 
       - name: Build unsigned app
         working-directory: ios
@@ -53,6 +55,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
+            GENERATE_INFOPLIST_FILE=NO \
             build 2>&1 | tee build.log
 
       - name: Print build errors on failure
@@ -81,6 +84,8 @@ jobs:
           echo "APP_PATH=$APP_PATH"
           test -n "$APP_PATH"
           echo "Found app bundle: $APP_PATH"
+          echo "===== FINAL Info.plist =====" | tee -a build.log
+          plutil -p "$APP_PATH/Info.plist" | tee -a build.log
 
       - name: Package unsigned IPA
         working-directory: ios
