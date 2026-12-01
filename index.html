@@ -27,7 +27,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; color: var(--text); margin-bottom: 8px; }
 .header .desc { font-size: 13px; line-height: 1.6; color: var(--text2); }
 
-.header-actions { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 8px; }
+.header-actions { position: absolute; top: -42px; right: 0; display: flex; align-items: center; gap: 8px; }
 .notice-btn { background: var(--alpha-06); border: 1px solid var(--border); border-radius: 20px; padding: 6px 12px; color: var(--text2); font-size: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
 .notice-btn:hover { background: var(--alpha-10); color: var(--text); border-color: var(--text3); }
 .theme-btn { background: var(--alpha-06); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; color: var(--text2); font-size: 14px; }
@@ -45,7 +45,10 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 .modal-body a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: border-color 0.2s; }
 .modal-body a:hover { border-color: var(--text); }
 .modal-body .path { font-family: 'SF Mono', monospace; font-size: 11px; background: var(--alpha-08); padding: 2px 6px; border-radius: 4px; color: var(--text); user-select: all; word-break: break-all; line-height: 1.7; }
-.modal-body .disclaimer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); line-height: 1.5; }
+.modal-body .modal-copyright { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text3); line-height: 1.7; }
+.modal-body .modal-copyright .copy-line { margin-bottom: 2px; }
+.modal-body .modal-copyright a { color: var(--text); }
+.modal-body .modal-copyright .copy-warn { color: var(--text3); }
 .modal-footer { display: flex; justify-content: flex-end; gap: 12px; }
 .modal-btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
 .modal-btn-sec { background: transparent; border: 1px solid var(--border); color: var(--text3); }
@@ -141,10 +144,6 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
   display: inline-flex; align-items: center; justify-content: center;
 }
 .footer .footer-sep { color: var(--text3); opacity: 0.4; }
-.footer .footer-copyright { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.footer .footer-copyright .copy-line { line-height: 1.7; }
-.footer .footer-copyright a { color: var(--text); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.2s; }
-.footer .footer-copyright a:hover { color: var(--text); border-bottom-color: var(--text); transform: none; }
 </style>
 <script>
 (function(){
@@ -242,18 +241,13 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
         <span class="footer-sep">|</span>
         <a href="https://t.me/ChenYuyuan0417a" target="_blank" rel="noopener">
           <i class="fa-brands fa-telegram"></i>
-          <span>huamidev</span>
+          <span>ChenYuyuan20060417a</span>
         </a>
         <span class="footer-sep">|</span>
         <a class="qq-link" href="https://qun.qq.com/universal-share/share?ac=1&amp;authKey=H3RtaJvT5l1uAK1XBEGBeRkC%2FzNvU2FuVWpg3f5IhCE%2F95BIHIo1F32XzMcsL7pg&amp;busi_data=eyJncm91cENvZGUiOiIxMDYxOTQ1NDQ1IiwidG9rZW4iOiJTZTZrV2h6dFY0aDZkOEhHUEdYdTY2eUhlUzV0aVA5VHlFazloaEViNFJ3cndXSjhrcGVRYWk2cjFNbEdHaXczIiwidWluIjoiMjA2NzIzNzk3In0%3D&amp;data=3Dcw8JGW960X3WhU3-yoiryRk2ifF-_SWRyNHCe6WxuWLjPw5aFMFJlSQmQyWp7JVdwdCh6ui8SO3F9pIQWhGA&amp;svctype=4&amp;tempid=h5_group_info" target="_blank" rel="noopener">
           <i class="fa-brands fa-qq"></i>
           <span>陈禹源</span>
         </a>
-      </div>
-      <div class="footer-copyright">
-        <div class="copy-line">英数字体工具替换代码版权归<a href="https://t.me/ChenYuyuan0417a" target="_blank" rel="noopener">陈禹源</a>所有</div>
-        <div class="copy-line">网站 UI 版权归<a href="https://github.com/huami1314/iFont" target="_blank" rel="noopener">一只huami</a>所有</div>
-        <div class="copy-line copy-warn">禁止任何形式的倒卖或二次售卖，违者保留追究侵权责任的权利</div>
       </div>
     </div>
   </footer>
@@ -270,7 +264,11 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
         <li>系统自动把 B 字体中以下 94 个英数 / 标点字符替换进 A，无需手动选择：<br><span class="path">!"#$%&amp;'()*+,-./0123456789:;&lt;=&gt;?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~</span></li>
         <li>导出文件保持 A 的原格式与原文件名：<b>SFUI.ttf</b>（TTF）。</li>
       </ul>
-      <div class="disclaimer">UI 外壳基于 GPLv3 开源项目 iFont，字形替换引擎基于字体字形替换工坊整合，保留原作者署名。</div>
+      <div class="modal-copyright">
+        <div class="copy-line">英数字体工具替换代码版权归<a href="https://t.me/ChenYuyuan0417a" target="_blank" rel="noopener">陈禹源</a>所有</div>
+        <div class="copy-line">网站 UI 版权归<a href="https://github.com/huami1314/iFont" target="_blank" rel="noopener">一只huami</a>所有</div>
+        <div class="copy-line copy-warn">禁止任何形式的倒卖或二次售卖，违者保留追究侵权责任的权利</div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="modal-btn modal-btn-sec" id="notice-never-btn">不再提示</button>
@@ -1002,13 +1000,15 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
 
       const aGid = A.cmap.get(cp);
       if (aGid === undefined) report.missingInA.push(cp);
-      let advance;
+      let advance, lsb;
       if (opt.keepAdvanceFromA && aGid !== undefined && aGid !== 0) {
         advance = A.advanceWidth(aGid);
+        lsb = g ? g.bbox[0] : 0;
       } else {
+        // 忠实复制 B 的水平度量（按 A/B upem 比例换算），保证字符位置与间距同 B 一致
         advance = Math.round(B.advanceWidth(bGid) * ratio);
+        lsb = B.leftSideBearing ? Math.round(B.leftSideBearing(bGid) * ratio) : (g ? g.bbox[0] : 0);
       }
-      const lsb = g ? g.bbox[0] : 0;
       newMetrics.push({ gid: newGid, advance, lsb });
       addedGlyphs.push({ gid: newGid, cp, bbox: g ? g.bbox : [0, 0, 0, 0], contours: g ? g.contours : 0, points: g ? g.points : 0 });
       cmap.set(cp, newGid);
@@ -1770,7 +1770,7 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
         state.B.font,
         REPLACE_CPS.map(function (cp) { return { cp: cp }; }),
         {
-          keepAdvanceFromA: true,
+          keepAdvanceFromA: false,
           onProgress: function (idx, total) { setProgress((idx / total) * 100); },
         }
       );
