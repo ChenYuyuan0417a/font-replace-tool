@@ -144,6 +144,8 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
   display: inline-flex; align-items: center; justify-content: center;
 }
 .footer .footer-sep { color: var(--text3); opacity: 0.4; }
+.footer .footer-account { font-size: 12px; color: var(--text3); letter-spacing: .4px; text-align: center; }
+#size-hint,#weight-hint,#lh-hint { display: none; }
 </style>
 <script>
 (function(){
@@ -160,19 +162,15 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
       <button class="theme-btn" id="theme-btn"><i class="fa-solid fa-moon"></i></button>
     </div>
     <h1>英数字体替换工具</h1>
-    <p class="desc">把一个字体 B 的字符替换到字体 A。<br>A 字体名称、样式、厂商信息与未替换字形的 hinting 全部原样保留。</p>
+    <p class="desc">把一个字体B的字形 按字符替换到字体A<br>用户不需要导入字体A 只导入字体B</p>
   </div>
 
   <div class="upload-section">
     <div class="upload-box" id="src-box">
-      <div class="title">加载 B 字体（字形来源）</div>
-      <div class="hint">选取要替换的字体 B（支持 TTF / OTF / TTC，手机与电脑均可）</div>
+      <div class="title">加载 B 字体</div>
+      <div class="hint">选取你自定义字体( 支持TTF /OTF/TTC )</div>
       <input type="file" id="src-input" accept=".ttf,.ttc,.otf">
       <div class="file-info" id="src-info"></div>
-    </div>
-    <div class="builtin-bar">
-      <span class="builtin-dot"></span>
-      <span>A 基准字体已内置：<b>SFUI.ttf</b>（名称 / 样式 / 厂商信息与未替换字形 hinting 原样保留，无需上传）</span>
     </div>
   </div>
 
@@ -241,7 +239,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
         <span class="footer-sep">|</span>
         <a href="https://t.me/ChenYuyuan0417a" target="_blank" rel="noopener">
           <i class="fa-brands fa-telegram"></i>
-          <span>ChenYuyuan20060417a</span>
+          <span>huamidev</span>
         </a>
         <span class="footer-sep">|</span>
         <a class="qq-link" href="https://qun.qq.com/universal-share/share?ac=1&amp;authKey=H3RtaJvT5l1uAK1XBEGBeRkC%2FzNvU2FuVWpg3f5IhCE%2F95BIHIo1F32XzMcsL7pg&amp;busi_data=eyJncm91cENvZGUiOiIxMDYxOTQ1NDQ1IiwidG9rZW4iOiJTZTZrV2h6dFY0aDZkOEhHUEdYdTY2eUhlUzV0aVA5VHlFazloaEViNFJ3cndXSjhrcGVRYWk2cjFNbEdHaXczIiwidWluIjoiMjA2NzIzNzk3In0%3D&amp;data=3Dcw8JGW960X3WhU3-yoiryRk2ifF-_SWRyNHCe6WxuWLjPw5aFMFJlSQmQyWp7JVdwdCh6ui8SO3F9pIQWhGA&amp;svctype=4&amp;tempid=h5_group_info" target="_blank" rel="noopener">
@@ -249,6 +247,7 @@ body { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif; 
           <span>陈禹源</span>
         </a>
       </div>
+      <div class="footer-account">@ChenYuyuan20060417a</div>
     </div>
   </footer>
 </div>
@@ -1527,10 +1526,10 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
 
   /* 预览文本默认值（英数符号，便于直接看到替换效果） */
   var previewTextInput = $('preview-text');
-  var DEFAULT_PREVIEW = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 !"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
-  previewTextInput.value = localStorage.getItem('ifont_swap_preview') || DEFAULT_PREVIEW;
+  var DEFAULT_PREVIEW = '!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
+  previewTextInput.value = localStorage.getItem('ifont_swap_preview_v2') || DEFAULT_PREVIEW;
   previewTextInput.addEventListener('input', function () {
-    localStorage.setItem('ifont_swap_preview', previewTextInput.value);
+    localStorage.setItem('ifont_swap_preview_v2', previewTextInput.value);
     renderBPreview();
   });
 
@@ -1641,9 +1640,6 @@ window.SFUI_B64 = "AAEAAAALAIAAAwAwT1MvMnLIJz0AAAC8AAAAYGNtYXBcTThqAAABHAAABeRmd
     }
     styleEl.textContent = '@font-face { font-family: "' + family + '"; src: url("' + state.B.previewUrl + '"); font-weight: 1 999; }';
     srcInfo.innerHTML =
-      '<div class="file-info"><span class="file-count">B 字体</span>' + esc(state.B.fileName) +
-      (state.B.font.isCollection ? '（TTC 第 ' + (state.B.ttcIndex + 1) + '/' + state.B.font.numFonts + ' 个子字体）' : '') +
-      ' · ' + state.B.font.numGlyphs + ' 字形 · upem ' + state.B.font.unitsPerEm + '</div>' +
       '<div class="preview-item"><div class="preview-name">' + esc(state.B.font.names.family || state.B.fileName) +
       ' ' + esc(state.B.font.names.subfamily || '') + '</div>' +
       '<div class="preview-text-render" style="font-family:\'' + family + '\'">' + esc(text) + '</div></div>';
