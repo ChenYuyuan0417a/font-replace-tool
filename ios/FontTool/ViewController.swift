@@ -10,11 +10,10 @@ class ViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKDo
 
     override func loadView() {
         let configuration = WKWebViewConfiguration()
-        configuration.preferences.javaScriptEnabled = true
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         let web = WKWebView(frame: .zero, configuration: configuration)
         web.uiDelegate = self
         web.navigationDelegate = self
-        web.downloadDelegate = self
         web.scrollView.bounces = false
         web.backgroundColor = .black
         web.scrollView.backgroundColor = .black
@@ -58,6 +57,12 @@ class ViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKDo
         decisionHandler(.allow)
     }
 
+    func webView(_ webView: WKWebView,
+                 navigationAction: WKNavigationAction,
+                 didBecomeDownload download: WKDownload) {
+        download.delegate = self
+    }
+
     // MARK: - WKUIDelegate
 
     func webView(_ webView: WKWebView,
@@ -76,6 +81,7 @@ class ViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKDo
         return nil
     }
 
+    @available(iOS 18.4, *)
     func webView(_ webView: WKWebView,
                  runOpenPanelWith parameters: WKOpenPanelParameters,
                  initiatedByFrame frame: WKFrameInfo,
